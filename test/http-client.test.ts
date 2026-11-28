@@ -63,13 +63,42 @@ test("rejects dot-segment path parameters that would climb to a parent route", a
   };
   const fetchMock = mock.method(globalThis, "fetch", async () => new Response("{}", { status: 200 }));
 
-  for (const userId of [".", ".."]) {
+  for (const userId of [".", "..", "../admin/users", "..\\admin", "x/../../admin", "a/./b"]) {
     await assert.rejects(
       executeTool(dummyConfig, tool, { userId }, dummyAuth),
       /Invalid value for path parameter userId/,
     );
   }
   assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test("still accepts path parameters that merely contain dots or slashes", async () => {
+  const tool: MealieTool = {
+    name: "test_tool",
+    description: "",
+    inputSchema: { type: "object" },
+    category: "test",
+    method: "get",
+    path: "/api/media/{fileName}",
+    pathParams: ["fileName"],
+    queryParams: [],
+    deprecated: false,
+  };
+  const urls: string[] = [];
+  mock.method(globalThis, "fetch", async (url: string) => {
+    urls.push(url);
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  });
+
+  for (const fileName of ["my.recipe.jpg", "...", "..x", "a/b"]) {
+    await executeTool(dummyConfig, tool, { fileName }, dummyAuth);
+  }
+  assert.deepEqual(urls, [
+    "https://api.example.com/api/media/my.recipe.jpg",
+    "https://api.example.com/api/media/...",
+    "https://api.example.com/api/media/..x",
+    "https://api.example.com/api/media/a%2Fb",
+  ]);
 });
 
 test("builds correct URL with path and query parameters", async () => {
