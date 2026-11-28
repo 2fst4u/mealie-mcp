@@ -102,11 +102,16 @@ function buildUrl(config: Config, tool: MealieTool, args: Record<string, unknown
     if (value === undefined || value === null) {
       throw new Error(`Missing required path parameter: ${name}`);
     }
-    const segment = encodeURIComponent(String(value));
+    const raw = String(value);
+    const segment = encodeURIComponent(raw);
     // SECURITY: `encodeURIComponent` leaves `.` alone, so a value of `.` or `..`
     // would become a dot segment that the URL parser collapses — letting a GET
     // tool climb to a parent route, including hard-excluded admin endpoints.
-    if (segment === "." || segment === "..") {
+    // A value such as `../admin/users` is encoded to `..%2Fadmin%2Fusers`, which
+    // the URL parser leaves alone, but Mealie's server decodes `%2F` (and a
+    // reverse proxy in front of it may then resolve the `..`), so any dot
+    // segment between slashes or backslashes is refused too.
+    if (raw.split(/[\/\\]/).some((part) => part === "." || part === "..")) {
       throw new Error(`Invalid value for path parameter ${name}: ${JSON.stringify(String(value))}`);
     }
     path = path.replace(`{${name}}`, segment);
