@@ -80,7 +80,9 @@ jobs:
           gitauth() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" "$@"; }
           gitauth fetch --tags --force origin
           next() { node -e "const p=process.argv[1].split('.').map(Number);p[2]++;console.log(p.join('.'))" "$1"; }
-          LATEST=$(git tag -l 'v*' | sed 's/^v//' | sort -V | tail -n1)
+          # Only plain vX.Y.Z tags count: a stray tag such as v0.3.27-1 sorts last
+          # under sort -V and would make the patch bump produce NaN.
+          LATEST=$(git tag -l 'v*' | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
           NEXT=$(next "${LATEST:-0.0.0}")
           # Belt-and-braces: skip forward over any patch already taken as a tag or
           # already on npm (e.g. a prior partial run that published without a tag).
