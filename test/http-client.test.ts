@@ -110,7 +110,7 @@ test("builds correct URL with path and query parameters", async () => {
     method: "get",
     path: "/api/users/{userId}/posts",
     pathParams: ["userId"],
-    queryParams: [{ name: "tags", isArray: true }, { name: "limit", isArray: false }],
+    queryParams: [{ name: "tags" }, { name: "limit" }],
     deprecated: false,
   };
 
@@ -125,32 +125,6 @@ test("builds correct URL with path and query parameters", async () => {
   await executeTool(dummyConfig, tool, args, dummyAuth);
 
   assert.equal(capturedUrl, "https://api.example.com/api/users/123/posts?tags=a&tags=b&limit=10");
-});
-
-test("formats array query parameters into repeated key pairs even if schema isArray is false", async () => {
-  const tool: MealieTool = {
-    name: "test_tool",
-    description: "",
-    inputSchema: { type: "object" },
-    category: "test",
-    method: "get",
-    path: "/api/search",
-    pathParams: [],
-    queryParams: [{ name: "filters", isArray: false }],
-    deprecated: false,
-  };
-
-  const args = { filters: ["vegan", "gluten-free"] };
-
-  let capturedUrl: string | undefined;
-  mock.method(globalThis, "fetch", async (url: string | URL | Request) => {
-    capturedUrl = url.toString();
-    return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
-  });
-
-  await executeTool(dummyConfig, tool, args, dummyAuth);
-
-  assert.equal(capturedUrl, "https://api.example.com/api/search?filters=vegan&filters=gluten-free");
 });
 
 test("sends JSON body correctly", async () => {
@@ -991,7 +965,7 @@ test("handles network error", async () => {
     method: "get",
     path: "/api/test",
     pathParams: [],
-    queryParams: [{ name: "secret", isArray: false }],
+    queryParams: [{ name: "secret" }],
     deprecated: false,
   };
 
@@ -1344,11 +1318,11 @@ test("handles query parameters with scalar types (numbers, booleans, objects) an
     path: "/api/items",
     pathParams: [],
     queryParams: [
-      { name: "count", isArray: false },
-      { name: "active", isArray: false },
-      { name: "meta", isArray: false },
-      { name: "nullVal", isArray: false },
-      { name: "undefVal", isArray: false },
+      { name: "count" },
+      { name: "active" },
+      { name: "meta" },
+      { name: "nullVal" },
+      { name: "undefVal" },
     ],
     deprecated: false,
   };
@@ -1404,7 +1378,7 @@ test("debugLog sanitizes sensitive query parameters in URL logs", async () => {
     method: "get",
     path: "/api/test",
     pathParams: [],
-    queryParams: [{ name: "secret", isArray: false }],
+    queryParams: [{ name: "secret" }],
     deprecated: false,
   };
 
