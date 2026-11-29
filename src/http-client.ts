@@ -582,16 +582,16 @@ export async function executeTool(
   if (config.acceptLanguage) baseHeaders["Accept-Language"] = config.acceptLanguage;
 
   const payload = await buildPayload(config, tool, args, baseHeaders);
+  const method = tool.method.toUpperCase();
 
   const send = async (forceRefresh: boolean): Promise<SendResult> => {
     const headers = { ...baseHeaders };
     const authValue = await auth.authHeader(forceRefresh);
     if (authValue) headers.Authorization = authValue;
 
-    return performRequest(config, url, tool.method.toUpperCase(), headers, payload);
+    return performRequest(config, url, method, headers, payload);
   };
 
-  const method = tool.method.toUpperCase();
   // Only GET is retried automatically: it is idempotent, so a repeat is safe.
   const maxAttempts = tool.method === "get" ? (config.retries ?? 0) + 1 : 1;
 

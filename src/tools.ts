@@ -30,7 +30,7 @@ export interface MealieTool {
   /** Path template containing `{param}` placeholders. */
   path: string;
   pathParams: string[];
-  queryParams: Array<{ name: string; isArray: boolean }>;
+  queryParams: Array<{ name: string }>;
   body?: {
     kind: BodyKind;
     required: boolean;
@@ -98,17 +98,6 @@ function buildName(category: string, base: string, prefixed: boolean): string {
 function clampName(name: string, max: number): string {
   if (name.length <= max) return name;
   return name.slice(0, max).replace(/_+$/, "") || name.slice(0, max);
-}
-
-/** Does a parameter schema permit an array value (so we repeat the query key)? */
-export function schemaAllowsArray(schema: JsonSchema | undefined): boolean {
-  if (!schema) return false;
-  if (schema.type === "array") return true;
-  for (const key of ["anyOf", "oneOf", "allOf"] as const) {
-    const branch = schema[key];
-    if (Array.isArray(branch) && branch.some((s) => schemaAllowsArray(s as JsonSchema))) return true;
-  }
-  return false;
 }
 
 /** Resolve a possibly-$ref'd schema to its target object (one hop) for inspection. */
@@ -185,13 +174,13 @@ function processParams(params: OpenApiParameter[]): {
   properties: Record<string, JsonSchema>;
   required: string[];
   pathParams: string[];
-  queryParams: Array<{ name: string; isArray: boolean }>;
+  queryParams: Array<{ name: string }>;
   rootSchemas: Array<JsonSchema | undefined>;
 } {
   const properties: Record<string, JsonSchema> = {};
   const required: string[] = [];
   const pathParams: string[] = [];
-  const queryParams: Array<{ name: string; isArray: boolean }> = [];
+  const queryParams: Array<{ name: string }> = [];
   const rootSchemas: Array<JsonSchema | undefined> = [];
 
   for (const param of params) {
@@ -205,7 +194,7 @@ function processParams(params: OpenApiParameter[]): {
       pathParams.push(param.name);
       required.push(param.name);
     } else {
-      queryParams.push({ name: param.name, isArray: schemaAllowsArray(param.schema) });
+      queryParams.push({ name: param.name });
       if (param.required) required.push(param.name);
     }
   }
@@ -241,7 +230,7 @@ function buildInputSchema(
   body: OperationBody | undefined,
   components: Record<string, JsonSchema>,
   defsCache: Map<string, JsonSchema>,
-): { inputSchema: JsonSchema; pathParams: string[]; queryParams: Array<{ name: string; isArray: boolean }> } {
+): { inputSchema: JsonSchema; pathParams: string[]; queryParams: Array<{ name: string }> } {
   const parsedParams = processParams(params);
   const parsedBody = processBody(op, body);
 

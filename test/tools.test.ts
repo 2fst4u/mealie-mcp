@@ -9,13 +9,12 @@ import {
   hiddenCategories,
   HARD_EXCLUDE,
   resolveSchema,
-  schemaAllowsArray,
   dedupeTokens,
   slug,
   type MealieTool,
 } from "../src/tools.js";
 import { makeConfig } from "./helpers.js";
-import type { JsonSchema, OpenApiDocument } from "../src/openapi-types.js";
+import type { OpenApiDocument } from "../src/openapi-types.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const snapshotPath = join(here, "..", "openapi.snapshot.json");
@@ -109,15 +108,6 @@ test("detects multipart file fields", async () => {
   assert.deepEqual(byPath("/api/recipes/{slug}/image", "put").body?.fileFields, ["image"]);
   assert.deepEqual(byPath("/api/recipes/create/image", "post").body?.fileFields, ["images"]);
   assert.deepEqual(byPath("/api/recipes/{slug}/assets", "post").body?.fileFields, ["file"]);
-});
-
-test("detects array-valued query params", async () => {
-  const doc = await loadSnapshot();
-  const tools = generateTools(doc);
-  const getRecipes = tools.find((t) => t.path === "/api/recipes" && t.method === "get") as MealieTool;
-  const arrayParams = getRecipes.queryParams.filter((q) => q.isArray).map((q) => q.name);
-  assert.ok(arrayParams.includes("categories"));
-  assert.ok(arrayParams.includes("tags"));
 });
 
 test("path params are required in the input schema", async () => {
@@ -231,74 +221,6 @@ test("trimming constants reference real endpoints", async () => {
       `trimming entry "${name}" matched no tool or category`,
     );
   }
-});
-
-test("schemaAllowsArray identifies array and composite array schemas", () => {
-  // Undefined
-  assert.equal(schemaAllowsArray(undefined), false);
-
-  // Scalar types
-  assert.equal(schemaAllowsArray({ type: "string" }), false);
-  assert.equal(schemaAllowsArray({ type: "integer" }), false);
-
-  // Simple array
-  assert.equal(schemaAllowsArray({ type: "array" }), true);
-
-  // Composite schemas
-  assert.equal(schemaAllowsArray({ anyOf: [{ type: "string" }, { type: "integer" }] }), false);
-  assert.equal(schemaAllowsArray({ anyOf: [{ type: "string" }, { type: "array" }] }), true);
-
-  assert.equal(schemaAllowsArray({ oneOf: [{ type: "string" }, { type: "integer" }] }), false);
-  assert.equal(schemaAllowsArray({ oneOf: [{ type: "string" }, { type: "array" }] }), true);
-
-  assert.equal(schemaAllowsArray({ allOf: [{ type: "string" }, { type: "integer" }] }), false);
-  assert.equal(schemaAllowsArray({ allOf: [{ type: "string" }, { type: "array" }] }), true);
-
-  // Deeply nested composites
-  assert.equal(schemaAllowsArray({
-    anyOf: [
-      { type: "string" },
-      { oneOf: [{ type: "integer" }, { type: "array" }] }
-    ]
-  }), true);
-
-  // Edge cases: empty schema object, non-array composite branch properties, empty arrays
-  assert.equal(schemaAllowsArray({}), false);
-  assert.equal(schemaAllowsArray({ anyOf: [] }), false);
-  assert.equal(schemaAllowsArray({ oneOf: [] }), false);
-  assert.equal(schemaAllowsArray({ allOf: [] }), false);
-  assert.equal(schemaAllowsArray({ anyOf: "not-an-array" as unknown as JsonSchema[] }), false);
-
-  // Deeply nested composite boundary tests
-  assert.equal(schemaAllowsArray({
-    allOf: [
-      {
-        oneOf: [
-          {
-            anyOf: [
-              { type: "string" },
-              { type: "number" }
-            ]
-          }
-        ]
-      }
-    ]
-  }), false);
-
-  assert.equal(schemaAllowsArray({
-    allOf: [
-      {
-        oneOf: [
-          {
-            anyOf: [
-              { type: "string" },
-              { type: "array" }
-            ]
-          }
-        ]
-      }
-    ]
-  }), true);
 });
 
 test("resolveSchema behaves correctly", () => {
