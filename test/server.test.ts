@@ -19,7 +19,6 @@ test("server CallToolRequestSchema handler catches errors from executeTool", asy
     queryParams: [],
     inputSchema: { type: "object" },
     category: "test",
-    deprecated: false
   }];
 
   const server = createServer(config, tools, "1.0.0", {} as any);
@@ -61,7 +60,6 @@ test("server CallToolRequestSchema handler executes tool successfully", async ()
       queryParams: [],
       inputSchema: { type: "object" },
       category: "test",
-      deprecated: false
     }];
     const auth = { authHeader: async () => "Bearer token" };
 
@@ -101,7 +99,6 @@ test("server CallToolRequestSchema handler handles undefined arguments", async (
       queryParams: [],
       inputSchema: { type: "object" },
       category: "test",
-      deprecated: false
     }];
     const auth = { authHeader: async () => undefined };
 
@@ -137,7 +134,6 @@ test("server CallToolRequestSchema handler catches non-Error thrown exceptions",
     queryParams: [],
     inputSchema: { type: "object" },
     category: "test",
-    deprecated: false
   }];
 
   const server = createServer(config, tools, "1.0.0", {} as any);
@@ -165,7 +161,6 @@ test("server ListToolsRequestSchema handler returns tools", async () => {
     queryParams: [],
     inputSchema: { type: "object", properties: { a: { type: "string" } } },
     category: "test",
-    deprecated: false
   }];
 
   const server = createServer(config, tools, "1.0.0", {} as any);

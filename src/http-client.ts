@@ -269,7 +269,7 @@ async function buildMultipart(
   return form;
 }
 
-export type BodyResult = { blocks: ContentBlock[]; raw: string };
+type BodyResult = { blocks: ContentBlock[]; raw: string };
 export type SendResult = { res: Response; body: BodyResult };
 
 async function readImageBody(res: Response, contentType: string): Promise<BodyResult> {
