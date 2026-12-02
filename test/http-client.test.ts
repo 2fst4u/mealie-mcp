@@ -40,7 +40,6 @@ test("throws error if missing required path parameter", async () => {
     path: "/api/users/{userId}",
     pathParams: ["userId"],
     queryParams: [],
-    deprecated: false,
   };
 
   await assert.rejects(
@@ -59,7 +58,6 @@ test("rejects dot-segment path parameters that would climb to a parent route", a
     path: "/api/users/{userId}",
     pathParams: ["userId"],
     queryParams: [],
-    deprecated: false,
   };
   const fetchMock = mock.method(globalThis, "fetch", async () => new Response("{}", { status: 200 }));
 
@@ -82,7 +80,6 @@ test("still accepts path parameters that merely contain dots or slashes", async 
     path: "/api/media/{fileName}",
     pathParams: ["fileName"],
     queryParams: [],
-    deprecated: false,
   };
   const urls: string[] = [];
   mock.method(globalThis, "fetch", async (url: string) => {
@@ -111,7 +108,6 @@ test("builds correct URL with path and query parameters", async () => {
     path: "/api/users/{userId}/posts",
     pathParams: ["userId"],
     queryParams: [{ name: "tags" }, { name: "limit" }],
-    deprecated: false,
   };
 
   const args = { userId: "123", tags: ["a", "b"], limit: 10, ignored: "yes" };
@@ -138,7 +134,6 @@ test("sends JSON body correctly", async () => {
     pathParams: [],
     queryParams: [],
     body: { kind: "json", required: true, fileFields: [] },
-    deprecated: false,
   };
 
   let capturedInit: RequestInit | undefined;
@@ -165,7 +160,6 @@ test("sends urlencoded body correctly", async () => {
     pathParams: [],
     queryParams: [],
     body: { kind: "urlencoded", required: true, fileFields: [] },
-    deprecated: false,
   };
 
   let capturedBody: any;
@@ -191,7 +185,6 @@ test("sends multipart body and reads local files", async () => {
     pathParams: [],
     queryParams: [],
     body: { kind: "multipart", required: true, fileFields: ["image"] },
-    deprecated: false,
   };
 
   let capturedBody: any;
@@ -226,7 +219,6 @@ test("ignores undefined and null values when building multipart form body", asyn
     pathParams: [],
     queryParams: [],
     body: { kind: "multipart", required: true, fileFields: ["image"] },
-    deprecated: false,
   };
 
   let capturedBody: any;
@@ -259,7 +251,6 @@ test("sanitizes the filename sent in a multipart body", async () => {
     pathParams: [],
     queryParams: [],
     body: { kind: "multipart", required: true, fileFields: ["image"] },
-    deprecated: false,
   };
 
   let capturedBody: any;
@@ -301,7 +292,6 @@ test("falls back to a placeholder when a filename sanitizes to nothing", async (
     pathParams: [],
     queryParams: [],
     body: { kind: "multipart", required: true, fileFields: ["image"] },
-    deprecated: false,
   };
 
   let capturedBody: unknown;
@@ -338,7 +328,6 @@ const uploadTool: MealieTool = {
   pathParams: [],
   queryParams: [],
   body: { kind: "multipart", required: true, fileFields: ["image"] },
-  deprecated: false,
 };
 
 function captureFormData(): () => FormData {
@@ -572,7 +561,6 @@ test("handles 204 No Content response", async () => {
     path: "/api/recipes/1",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -594,7 +582,6 @@ test("handles image response", async () => {
     path: "/api/image",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -621,7 +608,6 @@ test("rejects image response exceeding maximum size based on Content-Length head
     path: "/api/image",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -650,7 +636,6 @@ test("rejects streamed image response exceeding maximum size during stream read"
     path: "/api/image",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   const hugeChunk = new Uint8Array(11 * 1024 * 1024);
@@ -684,7 +669,6 @@ test("formats and truncates JSON response", async () => {
     path: "/api/data",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   const payload = { a: 1, b: "x".repeat(100_000) };
@@ -713,7 +697,6 @@ test("skips JSON parse for excessively large JSON responses", async () => {
     path: "/api/huge-json",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   const hugeString = "x".repeat(100_000 * 5 + 1);
@@ -756,7 +739,6 @@ test("handles invalid JSON response gracefully", async () => {
     path: "/api/invalid-json",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -782,7 +764,6 @@ test("rejects text response exceeding maximum size based on Content-Length heade
     path: "/api/huge-text",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -811,7 +792,6 @@ test("rejects streamed text response exceeding maximum size during stream read",
     path: "/api/huge-text-stream",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   const hugeChunk = new Uint8Array(11 * 1024 * 1024);
@@ -845,7 +825,6 @@ test("handles non-JSON text/yaml response", async () => {
     path: "/api/config",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -871,7 +850,6 @@ test("handles arbitrary binary response using content-length header", async () =
     path: "/api/download",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -897,7 +875,6 @@ test("handles arbitrary binary response without content-length header via stream
     path: "/api/download-stream",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   const stream = new ReadableStream({
@@ -931,7 +908,6 @@ test("cancels binary stream reading early if size exceeds MAX_BINARY_SIZE", asyn
     path: "/api/download-large-binary",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   const chunk = new Uint8Array(26 * 1024 * 1024); // 26MB
@@ -966,7 +942,6 @@ test("handles network error", async () => {
     path: "/api/test",
     pathParams: [],
     queryParams: [{ name: "secret" }],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -988,7 +963,6 @@ test("fetch is called with redirect: 'error' to prevent token leakage", async ()
     path: "/api/data",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   let capturedOptions: any;
@@ -1012,7 +986,6 @@ test("handles HTTP errors gracefully", async () => {
     path: "/api/not-found",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -1039,7 +1012,6 @@ test("retries on 401 if token is refreshable", async () => {
     path: "/api/protected",
     pathParams: [],
     queryParams: [],
-    deprecated: false,
   };
 
   let callCount = 0;
@@ -1077,7 +1049,6 @@ const getTool: MealieTool = {
   path: "/api/data",
   pathParams: [],
   queryParams: [],
-  deprecated: false,
 };
 
 for (const status of [429, 500, 502, 503, 504]) {
@@ -1172,7 +1143,6 @@ test("refuses to execute if path spoofing changes the URL origin (SSRF)", async 
     pathParams: [],
     queryParams: [],
     body: undefined,
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -1202,7 +1172,6 @@ test("refuses to execute if malicious path parameter causes SSRF", async () => {
     pathParams: ["test"],
     queryParams: [],
     body: undefined,
-    deprecated: false,
   };
 
   mock.method(globalThis, "fetch", async () => {
@@ -1226,7 +1195,6 @@ test("securely constructs URLs to prevent host-spoofing", async () => {
     pathParams: [],
     queryParams: [],
     body: undefined,
-    deprecated: false,
   };
 
   let capturedUrl = "";
@@ -1252,7 +1220,6 @@ test("preserves config.baseUrl subpaths when constructing URLs", async () => {
     pathParams: [],
     queryParams: [],
     body: undefined,
-    deprecated: false,
   };
 
   let capturedUrl = "";
@@ -1276,7 +1243,6 @@ test("encodes path parameters containing special characters and slashes", async 
     path: "/api/users/{userId}/posts",
     pathParams: ["userId"],
     queryParams: [],
-    deprecated: false,
   };
 
   let capturedUrl = "";
@@ -1299,7 +1265,6 @@ test("throws error if path parameter is null", async () => {
     path: "/api/users/{userId}",
     pathParams: ["userId"],
     queryParams: [],
-    deprecated: false,
   };
 
   await assert.rejects(
@@ -1324,7 +1289,6 @@ test("handles query parameters with scalar types (numbers, booleans, objects) an
       { name: "nullVal" },
       { name: "undefVal" },
     ],
-    deprecated: false,
   };
 
   let capturedUrl = "";
@@ -1379,7 +1343,6 @@ test("debugLog sanitizes sensitive query parameters in URL logs", async () => {
     path: "/api/test",
     pathParams: [],
     queryParams: [{ name: "secret" }],
-    deprecated: false,
   };
 
   let stderrOutput = "";
