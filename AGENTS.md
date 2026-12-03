@@ -1,7 +1,6 @@
 # AI Agent Instructions
 
-These instructions are intended for AI tools and agents working on this
-repository.
+Instructions for AI coding agents working on this repository.
 
 ## Dependency vulnerability scanning
 
@@ -55,8 +54,7 @@ Follow the same three steps as for the dependency scan: **investigate** every fi
 Each tool has a way to mute a finding:
 - CodeQL: query filters, `paths-ignore` or a dismissed alert;
 - zizmor: `# zizmor: ignore[...]` or a `zizmor.yml`;
-- gitleaks: `.gitleaksignore` or `# gitleaks:allow`;
-- Ruff: `# noqa`.
+- gitleaks: `.gitleaksignore` or `# gitleaks:allow`.
 
 **Never add, widen or renew any of them unattended.** Add one only when the user has explicitly accepted that specific finding, record why and who decided next to it, and say so in the pull request. Do not weaken the checks either: no `continue-on-error`, no lowering `min-severity` or the query suite, no excluding paths, no changing when they run.
 
@@ -69,8 +67,8 @@ Several agents run against this repository independently and cannot see each
 other's work, so they converge on the same target often. One review across these
 repositories found three byte-identical pull requests renaming a single import,
 three separate attempts at splitting one function, and three sets of tests for
-one endpoint — eleven of the thirty rejected pull requests were duplicates of
-another open one.
+one endpoint. Eleven of the thirty rejected pull requests duplicated another
+open one.
 
 `.github/workflows/overlapping-pr-check.yml` comments on a pull request when
 another open one edits the same files. It does not block anything; overlap is
