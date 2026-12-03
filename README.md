@@ -84,7 +84,8 @@ model changing anything, also set [`MEALIE_READ_ONLY`](#configuration).
 
 ## Configuration
 
-All configuration is via environment variables.
+All configuration is via environment variables. `.env.example` in the repo
+lists them with short comments.
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -139,9 +140,15 @@ directories exist, every upload is refused rather than silently falling back to
 unrestricted.
 
 Leaving it unset disables all uploads, so you must set it to use the upload
-tools. If you never upload files, consider dropping
-those tools entirely with `MEALIE_EXCLUDE_TOOLS`, or run the server read-only
-with `MEALIE_READ_ONLY=true`.
+tools. If you never upload files, you can also hide those tools with
+`MEALIE_EXCLUDE_TOOLS`, or run the server read-only with `MEALIE_READ_ONLY=true`.
+
+### Responses
+
+JSON and text responses are returned as text. Image responses (recipe images,
+user avatars) are returned as MCP image content, up to 10 MB. Other binary
+responses, such as PDFs, are not passed through: the tool reports the content
+type and size instead.
 
 ### Authenticating with OAuth (client credentials)
 
@@ -285,8 +292,8 @@ must stay within the API's 64-character limit. If you hit this error:
 <summary>All 57 categories</summary>
 
 Counts are from the bundled snapshot, before any filtering. The `admin_*`
-categories and `users_passwords` are never exposed, and a few single endpoints
-in other categories are also dropped (see [the safe baseline](#the-safe-baseline-211-of-259-endpoints)).
+categories, `users_passwords`, `users_registration` and `utils` are never
+exposed, and a few single endpoints in other categories are also dropped (see [the safe baseline](#the-safe-baseline-211-of-259-endpoints)).
 
 | Category | Tools |
 | --- | --- |
@@ -387,15 +394,21 @@ npm run refresh-spec -- https://demo.mealie.io
 | `src/openapi-loader.ts` | Fetch live OpenAPI schema with bundled fallback. |
 | `src/tools.ts` | Generate one MCP tool per OpenAPI operation; built-in trimming. |
 | `src/schema.ts` | Build self-contained JSON Schemas (`$ref` → `$defs`). |
+| `src/openapi-types.ts` | Types for the subset of OpenAPI that Mealie emits. |
 | `src/http-client.ts` | Execute requests (JSON / urlencoded / multipart / binary). |
 | `src/server.ts` | MCP server wiring (`tools/list`, `tools/call`). |
+| `src/utils/url.ts` | Strip credentials and query strings from URLs before logging. |
+| `scripts/refresh-spec.mjs` | Refresh `openapi.snapshot.json` (`npm run refresh-spec`). |
+| `test/` | `node:test` suites, run with `npm test`. |
 | `openapi.snapshot.json` | Bundled fallback OpenAPI schema. |
 
 ### Releases
 
-Pull requests are type-checked, built and tested on Node 22 and 24. Merges to
-`main` that touch source files are built, tested, version-bumped, published to
-npm and tagged with a matching GitHub Release automatically.
+Pull requests are type-checked, built and tested on Node 22 and 24. Every push
+to `main` is released automatically: the patch version is bumped, the package
+is built, tested and published to npm (via Trusted Publishing, no npm token),
+and a tag and GitHub Release are created. Pushes that only touch Markdown,
+`docs/`, `LICENSE`, `.gitignore` or `.github/` don't cut a release.
 
 ---
 
