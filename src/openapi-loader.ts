@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import type { TokenProvider } from "./auth.js";
 import type { Config } from "./config.js";
 import type { OpenApiDocument } from "./openapi-types.js";
-import { safeUrl } from "./utils/url.js";
+import { redactUrl, safeUrl } from "./utils/url.js";
 
 export interface LoadedSpec {
   doc: OpenApiDocument;
@@ -94,7 +94,7 @@ export async function loadOpenApi(config: Config, auth: TokenProvider): Promise<
     }
     return { doc, source: "live" };
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
+    const reason = redactUrl(err instanceof Error ? err.message : String(err), url);
     process.stderr.write(
       `[mealie-mcp] Could not fetch live spec from ${safeUrl(url)} (${reason}); falling back to bundled snapshot.\n`,
     );

@@ -1620,3 +1620,25 @@ test("executeWithRetry: triggers auth refresh retry on 401 response when oauth c
   assert.equal((res.content[0] as { text: string }).text, "ok");
 });
 
+
+test("credentials embedded in the base URL never reach the tool result via fetch's error message", async () => {
+  // Real fetch, not a stub: undici quotes the URL verbatim when it refuses one
+  // that carries userinfo, and that message is what used to reach the model.
+  const tool: MealieTool = {
+    name: "test_tool",
+    description: "",
+    inputSchema: { type: "object" },
+    category: "test",
+    method: "get",
+    path: "/api/test",
+    pathParams: [],
+    queryParams: [],
+  };
+  const config: Config = { ...dummyConfig, baseUrl: "https://user:s3cretpw@api.example.com" };
+  const res = await executeTool(config, tool, {}, dummyAuth);
+  assert.equal(res.isError, true);
+  const txt = (res.content[0] as { text: string }).text;
+  assert.match(txt, /includes credentials/);
+  assert.doesNotMatch(txt, /s3cretpw/);
+  assert.doesNotMatch(txt, /user:/);
+});

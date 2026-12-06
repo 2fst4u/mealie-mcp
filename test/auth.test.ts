@@ -237,3 +237,20 @@ test("OAuth provider masks invalid token URL in error messages", async () => {
     fetchStub.restore();
   }
 });
+
+test("OAuth token URL credentials are not echoed in the error when fetch refuses the URL", async () => {
+  // Real fetch: undici's refusal message quotes the URL including userinfo.
+  const provider = createTokenProvider(
+    makeConfig({
+      oauth: { tokenUrl: "https://user:s3cretpw@idp.example.com/token", clientId: "id", clientSecret: "secret" },
+    }),
+  );
+  await assert.rejects(
+    () => provider.authHeader(),
+    (err: Error) => {
+      assert.match(err.message, /includes credentials/);
+      assert.doesNotMatch(err.message, /s3cretpw/);
+      return true;
+    },
+  );
+});

@@ -5,7 +5,7 @@
 // HTTP client stay agnostic about where the bearer value comes from.
 
 import type { Config, OAuthConfig } from "./config.js";
-import { safeUrl } from "./utils/url.js";
+import { redactUrl, safeUrl } from "./utils/url.js";
 
 export interface TokenProvider {
   /**
@@ -118,7 +118,7 @@ class OAuthTokenProvider implements TokenProvider {
       // SECURITY: Ensure body is read within the timeout window
       rawText = await readBoundedText(res);
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
+      const reason = redactUrl(err instanceof Error ? err.message : String(err), this.oauth.tokenUrl);
       throw new Error(`OAuth token request to ${tokenUrlSafe} failed: ${reason}`);
     } finally {
       clearTimeout(timer);
