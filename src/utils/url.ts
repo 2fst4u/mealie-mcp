@@ -11,3 +11,15 @@ export function safeUrl(urlStr: string): string {
   // vulnerability to ensure credentials are never leaked if URL parsing fails.
   return "<invalid url>";
 }
+
+/**
+ * Replace every occurrence of `urlStr` inside `message` with its `safeUrl` form.
+ *
+ * SECURITY: `fetch` (undici) quotes the URL it was given verbatim in some error
+ * messages — notably "Request cannot be constructed from a URL that includes
+ * credentials: <url>" — so a `user:pass@` in MEALIE_BASE_URL or the OAuth token
+ * URL would otherwise reach the tool result and the logs through `err.message`.
+ */
+export function redactUrl(message: string, urlStr: string): string {
+  return urlStr ? message.split(urlStr).join(safeUrl(urlStr)) : message;
+}

@@ -4,7 +4,7 @@ import { basename, extname, sep } from "node:path";
 import type { Config } from "./config.js";
 import { isRefreshable, type TokenProvider } from "./auth.js";
 import type { MealieTool } from "./tools.js";
-import { safeUrl } from "./utils/url.js";
+import { redactUrl, safeUrl } from "./utils/url.js";
 
 type ContentBlock =
   | { type: "text"; text: string }
@@ -546,7 +546,7 @@ export async function executeWithRetry(
     try {
       ({ res, body: bodyResult } = await sendWithAuthRefresh(config, send));
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
+      const reason = redactUrl(err instanceof Error ? err.message : String(err), url);
       if (attempt < maxAttempts) {
         const delay = backoffMs(attempt);
         debugLog(config, `${method} ${safeUrl(url)} failed (${reason}); retrying in ${delay}ms`);

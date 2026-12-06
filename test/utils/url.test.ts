@@ -32,3 +32,14 @@ test("safeUrl returns the fallback for invalid URL strings", () => {
   // Malformed URL that would throw in `new URL()`
   assert.equal(safeUrl("http://:80"), "<invalid url>");
 });
+
+test("redactUrl replaces every occurrence of the URL with its safe form", async () => {
+  const { redactUrl } = await import("../../src/utils/url.js");
+  const url = "https://user:s3cret@example.com/api/x?q=1";
+  assert.equal(
+    redactUrl(`a ${url} b ${url}`, url),
+    "a https://example.com/api/x b https://example.com/api/x",
+  );
+  assert.equal(redactUrl("no url here", url), "no url here");
+  assert.equal(redactUrl("unchanged", ""), "unchanged");
+});
