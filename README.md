@@ -145,10 +145,13 @@ tools. If you never upload files, you can also hide those tools with
 
 ### Responses
 
-JSON and text responses are returned as text. Image responses (recipe images,
-user avatars) are returned as MCP image content, up to 10 MB. Other binary
-responses, such as PDFs, are not passed through: the tool reports the content
-type and size instead.
+JSON and text responses are returned as text. Anything over 100,000 characters
+is cut off with a note saying how much was dropped, so use a smaller `perPage`
+or tighter filters on list endpoints if you hit that. Text responses over 10 MB
+are not returned at all. Image responses (recipe images, user avatars) are
+returned as MCP image content, up to 10 MB. Other binary responses, such as
+PDFs, are not passed through: the tool reports the content type and size
+instead.
 
 ### Authenticating with OAuth (client credentials)
 
