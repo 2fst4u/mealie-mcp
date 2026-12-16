@@ -186,7 +186,7 @@ export async function readUpload(
   let realPath: string;
   try {
     realPath = await realpath(filePath);
-  } catch (err) {
+  } catch {
     // SECURITY: Do not expose raw filesystem error messages (e.g., ENOENT, EACCES) to prevent Sensitive Data Exposure.
     // Paths here come from a model, so restate the error in terms of the upload it broke
     // without leaking sensitive system path details.

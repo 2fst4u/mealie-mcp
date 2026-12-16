@@ -23,13 +23,13 @@ const DEFAULT_LIFETIME_S = 3600;
 
 const MAX_OAUTH_RESPONSE_SIZE = 1 * 1024 * 1024;
 
-async function readBoundedText(res: Response, maxBytes = MAX_OAUTH_RESPONSE_SIZE): Promise<string> {
+async function readBoundedText(res: Response): Promise<string> {
   const contentLength = res.headers?.get?.("content-length");
   if (contentLength) {
     const size = parseInt(contentLength, 10);
-    if (!isNaN(size) && size > maxBytes) {
+    if (!isNaN(size) && size > MAX_OAUTH_RESPONSE_SIZE) {
       await res.body?.cancel();
-      throw new Error(`Response size (${size} bytes) exceeds maximum allowed size of ${maxBytes} bytes`);
+      throw new Error(`Response size (${size} bytes) exceeds maximum allowed size of ${MAX_OAUTH_RESPONSE_SIZE} bytes`);
     }
   }
 
@@ -42,9 +42,9 @@ async function readBoundedText(res: Response, maxBytes = MAX_OAUTH_RESPONSE_SIZE
       const { done, value } = await reader.read();
       if (done) break;
       totalBytes += value.byteLength;
-      if (totalBytes > maxBytes) {
+      if (totalBytes > MAX_OAUTH_RESPONSE_SIZE) {
         await reader.cancel();
-        throw new Error(`Response size exceeds maximum allowed size of ${maxBytes} bytes`);
+        throw new Error(`Response size exceeds maximum allowed size of ${MAX_OAUTH_RESPONSE_SIZE} bytes`);
       }
       raw += decoder.decode(value, { stream: true });
     }
@@ -53,8 +53,8 @@ async function readBoundedText(res: Response, maxBytes = MAX_OAUTH_RESPONSE_SIZE
   }
 
   const raw = await res.text();
-  if (raw.length > maxBytes) {
-    throw new Error(`Response size exceeds maximum allowed size of ${maxBytes} bytes`);
+  if (raw.length > MAX_OAUTH_RESPONSE_SIZE) {
+    throw new Error(`Response size exceeds maximum allowed size of ${MAX_OAUTH_RESPONSE_SIZE} bytes`);
   }
   return raw;
 }
