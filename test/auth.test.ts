@@ -254,3 +254,17 @@ test("OAuth token URL credentials are not echoed in the error when fetch refuses
     },
   );
 });
+
+test("a credential that cannot be a header value is rejected without quoting it", async () => {
+  const rejectsSafely = (err: Error) =>
+    /not allowed in an HTTP header/.test(err.message) && !err.message.includes("SECRET");
+
+  await assert.rejects(createTokenProvider(makeConfig({ token: "SECRET\nPART" })).authHeader(), rejectsSafely);
+
+  const fetchStub = stubFetch([{ body: { access_token: "SECRET\nPART" } }]);
+  try {
+    await assert.rejects(createTokenProvider(oauthConfig()).authHeader(), rejectsSafely);
+  } finally {
+    fetchStub.restore();
+  }
+});

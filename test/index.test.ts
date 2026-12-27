@@ -120,3 +120,13 @@ test("index.ts logs categories with MEALIE_DEBUG enabled", () => {
   assert.equal(status, 0);
   assert.ok(stderr.includes("MEALIE_READ_ONLY hides"));
 });
+
+test("index.ts keeps credentials in MEALIE_BASE_URL out of the startup log", () => {
+  for (const baseUrl of ["http://bob:hunter2@localhost", "bob:hunter2@localhost"]) {
+    const { stderr } = runIndex({ MEALIE_BASE_URL: baseUrl, MEALIE_USE_BUNDLED_SPEC: "true" });
+    assert.match(stderr, /Server ready on stdio/);
+    assert.ok(!stderr.includes("hunter2"), stderr);
+  }
+  const { stderr } = runIndex({ MEALIE_BASE_URL: "http://localhost/sub", MEALIE_USE_BUNDLED_SPEC: "true" });
+  assert.match(stderr, /Mealie: http:\/\/localhost\/sub \|/);
+});
