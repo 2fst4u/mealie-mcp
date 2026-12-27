@@ -8,6 +8,7 @@ import { createTokenProvider } from "./auth.js";
 import { loadOpenApi } from "./openapi-loader.js";
 import { filterTools, generateTools, hiddenCategories, type MealieTool as Tool } from "./tools.js";
 import { createServer, SERVER_NAME } from "./server.js";
+import { safeUrl } from "./utils/url.js";
 
 function log(message: string): void {
   process.stderr.write(`[mealie-mcp] ${message}\n`);
@@ -75,7 +76,8 @@ function logStartupSummary(
   const categories = new Set<string>(tools.map((t) => t.category));
 
   log(`${SERVER_NAME} v${version}`);
-  log(`Mealie: ${config.baseUrl} | spec: ${source} (${specVersion} version)`);
+  // SECURITY: safeUrl drops any `user:pass@` so it is not written to the client's logs.
+  log(`Mealie: ${safeUrl(config.baseUrl).replace(/\/$/, "")} | spec: ${source} (${specVersion} version)`);
   log(`Exposing ${tools.length}/${allTools.length} tools across ${categories.size} categories.`);
 
   logHiddenCategories(allTools, config);

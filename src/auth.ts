@@ -21,6 +21,25 @@ const EXPIRY_MARGIN_MS = 60_000;
 // Fallback lifetime when the token response omits `expires_in`.
 const DEFAULT_LIFETIME_S = 3600;
 
+/**
+ * Return `value` if it can be sent as an `Authorization` header, else throw.
+ *
+ * SECURITY: `fetch` quotes an invalid header value verbatim in its error
+ * ("Headers.append: "Bearer <token>" is an invalid header value"), so a token
+ * pasted with a line break in it would reach the tool result and the logs.
+ * Checking here, with the same validation, keeps the value out of the message.
+ */
+function assertHeaderValue(value: string): string {
+  try {
+    new Headers({ Authorization: value });
+  } catch {
+    throw new Error(
+      "The Mealie credential contains characters that are not allowed in an HTTP header (such as a line break).",
+    );
+  }
+  return value;
+}
+
 const MAX_OAUTH_RESPONSE_SIZE = 1 * 1024 * 1024;
 
 async function readBoundedText(res: Response): Promise<string> {
@@ -142,7 +161,7 @@ class OAuthTokenProvider implements TokenProvider {
     }
 
     const lifetimeMs = (parsed.expires_in ?? DEFAULT_LIFETIME_S) * 1000;
-    const header = `${parsed.token_type?.trim() || "Bearer"} ${parsed.access_token}`;
+    const header = assertHeaderValue(`${parsed.token_type?.trim() || "Bearer"} ${parsed.access_token}`);
     this.cached = { header, expiresAt: Date.now() + Math.max(0, lifetimeMs - EXPIRY_MARGIN_MS) };
     return header;
   }
@@ -154,7 +173,7 @@ class StaticTokenProvider implements TokenProvider {
     this.header = `Bearer ${token}`;
   }
   async authHeader(): Promise<string> {
-    return this.header;
+    return assertHeaderValue(this.header);
   }
 }
 

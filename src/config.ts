@@ -92,8 +92,11 @@ function parseBaseUrl(env: NodeJS.ProcessEnv): string {
   }
   const baseUrl = rawBase.replace(/\/+$/, "");
   if (!URL.canParse(baseUrl)) {
+    // SECURITY: an `@` may mean `user:pass@` credentials. The value could not be
+    // parsed, so they cannot be cut out reliably: leave the whole value out.
+    const shown = rawBase.includes("@") ? "" : `: ${JSON.stringify(rawBase)}`;
     throw new Error(
-      `MEALIE_BASE_URL is not a valid URL: ${JSON.stringify(rawBase)}. ` +
+      `MEALIE_BASE_URL is not a valid URL${shown}. ` +
         "Use an absolute URL including the scheme, e.g. https://mealie.example.com.",
     );
   }

@@ -167,3 +167,10 @@ test("config list parser behaves correctly on all edge cases", () => {
 test("exports DEFAULT_TOOL_NAME_MAX as 50", () => {
   assert.equal(DEFAULT_TOOL_NAME_MAX, 50);
 });
+
+test("a malformed base url error does not repeat embedded credentials", () => {
+  assert.throws(
+    () => loadConfig({ MEALIE_BASE_URL: "http://bob:hunter2@host:99999" } as NodeJS.ProcessEnv),
+    (err: Error) => /MEALIE_BASE_URL is not a valid URL\./.test(err.message) && !err.message.includes("hunter2"),
+  );
+});

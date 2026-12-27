@@ -2,6 +2,9 @@ export function safeUrl(urlStr: string): string {
   try {
     // ⚡ Bolt: Use try/catch instead of URL.canParse followed by new URL to avoid double-parsing the URL.
     const parsed = new URL(urlStr);
+    // SECURITY: `user:pass@host` with the scheme left off parses as scheme `user:`
+    // and path `pass@host`. Its origin is opaque, so there is nothing safe to show.
+    if (parsed.origin === "null") return "<invalid url>";
     return `${parsed.origin}${parsed.pathname}`;
   } catch {
     // fall through to invalid url handling
