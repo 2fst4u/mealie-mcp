@@ -5,6 +5,7 @@
 // HTTP client stay agnostic about where the bearer value comes from.
 
 import type { Config, OAuthConfig } from "./config.js";
+import { readBoundedText } from "./utils/body.js";
 import { redactUrl, safeUrl } from "./utils/url.js";
 
 export interface TokenProvider {
@@ -42,40 +43,13 @@ function assertHeaderValue(value: string): string {
 
 const MAX_OAUTH_RESPONSE_SIZE = 1 * 1024 * 1024;
 
-async function readBoundedText(res: Response): Promise<string> {
-  const contentLength = res.headers?.get?.("content-length");
-  if (contentLength) {
-    const size = parseInt(contentLength, 10);
-    if (!isNaN(size) && size > MAX_OAUTH_RESPONSE_SIZE) {
-      await res.body?.cancel();
-      throw new Error(`Response size (${size} bytes) exceeds maximum allowed size of ${MAX_OAUTH_RESPONSE_SIZE} bytes`);
-    }
+async function readTokenResponse(res: Response): Promise<string> {
+  const body = await readBoundedText(res, MAX_OAUTH_RESPONSE_SIZE);
+  if (body.exceeded) {
+    const size = body.announcedSize === undefined ? "" : ` (${body.announcedSize} bytes)`;
+    throw new Error(`Response size${size} exceeds maximum allowed size of ${MAX_OAUTH_RESPONSE_SIZE} bytes`);
   }
-
-  if (res.body) {
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let totalBytes = 0;
-    let raw = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > MAX_OAUTH_RESPONSE_SIZE) {
-        await reader.cancel();
-        throw new Error(`Response size exceeds maximum allowed size of ${MAX_OAUTH_RESPONSE_SIZE} bytes`);
-      }
-      raw += decoder.decode(value, { stream: true });
-    }
-    raw += decoder.decode();
-    return raw;
-  }
-
-  const raw = await res.text();
-  if (raw.length > MAX_OAUTH_RESPONSE_SIZE) {
-    throw new Error(`Response size exceeds maximum allowed size of ${MAX_OAUTH_RESPONSE_SIZE} bytes`);
-  }
-  return raw;
+  return body.text;
 }
 
 interface TokenResponse {
@@ -135,7 +109,7 @@ class OAuthTokenProvider implements TokenProvider {
         redirect: "error",
       });
       // SECURITY: Ensure body is read within the timeout window
-      rawText = await readBoundedText(res);
+      rawText = await readTokenResponse(res);
     } catch (err) {
       const reason = redactUrl(err instanceof Error ? err.message : String(err), this.oauth.tokenUrl);
       throw new Error(`OAuth token request to ${tokenUrlSafe} failed: ${reason}`);
