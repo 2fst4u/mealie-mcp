@@ -4,6 +4,7 @@ import { basename, extname, sep } from "node:path";
 import type { Config } from "./config.js";
 import { isRefreshable, type TokenProvider } from "./auth.js";
 import type { MealieTool } from "./tools.js";
+import { readBoundedText } from "./utils/body.js";
 import { redactUrl, safeUrl } from "./utils/url.js";
 
 type ContentBlock =
@@ -326,39 +327,13 @@ async function readImageBody(res: Response, contentType: string): Promise<BodyRe
 }
 
 async function readTextRaw(res: Response): Promise<{ raw: string; exceeded: boolean }> {
-  const contentLength = res.headers.get("content-length");
-  if (contentLength) {
-    const size = parseInt(contentLength, 10);
-    if (!isNaN(size) && size > MAX_RESPONSE_SIZE) {
-      await res.body?.cancel();
-      return { raw: `[response content length (${size} bytes) exceeds maximum size of 10MB]`, exceeded: true };
-    }
-  }
-
-  if (res.body) {
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let totalBytes = 0;
-    let raw = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > MAX_RESPONSE_SIZE) {
-        await reader.cancel();
-        return { raw: `[response size exceeds maximum allowed size of 10MB]`, exceeded: true };
-      }
-      raw += decoder.decode(value, { stream: true });
-    }
-    raw += decoder.decode();
-    return { raw, exceeded: false };
-  }
-
-  const raw = await res.text();
-  if (raw.length > MAX_RESPONSE_SIZE) {
-    return { raw: `[response size exceeds maximum allowed size of 10MB]`, exceeded: true };
-  }
-  return { raw, exceeded: false };
+  const body = await readBoundedText(res, MAX_RESPONSE_SIZE);
+  if (!body.exceeded) return { raw: body.text, exceeded: false };
+  const raw =
+    body.announcedSize === undefined
+      ? "[response size exceeds maximum allowed size of 10MB]"
+      : `[response content length (${body.announcedSize} bytes) exceeds maximum size of 10MB]`;
+  return { raw, exceeded: true };
 }
 
 async function readJsonBody(res: Response): Promise<BodyResult> {
