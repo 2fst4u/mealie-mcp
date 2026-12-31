@@ -182,7 +182,7 @@ OAuth is treated as not configured.
 
 The server leaves out some endpoints, so clients get a smaller tool list and
 risky endpoints can't be reached. With the bundled snapshot that is 211 of 259
-endpoints exposed. Newer Mealie versions have more (237 of 288 on the nightly
+endpoints exposed. Newer Mealie versions have more (236 of 288 on the nightly
 build in December 2026), and the startup log shows the count for yours. Two
 groups are always excluded and can't be re-enabled by configuration:
 
@@ -192,10 +192,8 @@ groups are always excluded and can't be re-enabled by configuration:
   instance through Mealie's own UI/API.
 - Endpoints with little value to an LLM: password-reset and registration flows,
   the docker healthcheck route, the SSE *stream* duplicates of plain-JSON
-  recipe-import endpoints, and zip/file download routes that return opaque bytes.
-  These are matched by name, so an endpoint added in a newer Mealie version,
-  such as `create_recipe_with_ai_stream`, can still show up. Hide it with
-  `MEALIE_EXCLUDE_TOOLS`.
+  recipe-creation endpoints, and zip/file download routes that return opaque
+  bytes.
   (The `Users: Authentication` category is kept, since the server can
   authenticate via OAuth.)
 

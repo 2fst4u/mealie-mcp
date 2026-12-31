@@ -408,6 +408,14 @@ const DEFAULT_EXCLUDE: string[] = [
 ];
 
 /**
+ * Same kind of endpoint, but added to Mealie after the bundled snapshot was
+ * taken. Move an entry to DEFAULT_EXCLUDE once a snapshot refresh includes it.
+ */
+export const NEWER_EXCLUDE: string[] = [
+  "create_recipe_with_ai_stream", // SSE duplicate of create_recipe_with_ai
+];
+
+/**
  * Admin / server-ops endpoints (backups, maintenance, multi-tenant user/group/
  * household management, debug, email config, AI providers). Powerful, rarely
  * what a recipe assistant needs, and a security footgun, so they are never
@@ -420,7 +428,7 @@ const ADMIN_EXCLUDE: string[] = ["admin"];
  * baseline: users can narrow further via MEALIE_TOOLS / MEALIE_EXCLUDE_TOOLS,
  * but cannot re-enable anything listed here.
  */
-export const HARD_EXCLUDE: string[] = [...DEFAULT_EXCLUDE, ...ADMIN_EXCLUDE];
+export const HARD_EXCLUDE: string[] = [...DEFAULT_EXCLUDE, ...NEWER_EXCLUDE, ...ADMIN_EXCLUDE];
 
 // Kept as `new Set(tools.map(...))` on purpose: the tool list is built once at
 // startup, so the intermediate array costs nothing measurable and a hand-rolled
