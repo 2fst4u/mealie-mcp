@@ -9,7 +9,7 @@ read and manage your recipes, meal plans, shopping lists, cookbooks, households
 and users.
 
 - Admin and server-ops endpoints, plus a few that are no use to a model, are
-  never exposed. That leaves about 211 of Mealie's ~259 endpoints. You can
+  never exposed. The rest is a little over 80% of the Mealie API. You can
   narrow this further with a read-only mode and include/exclude filters.
 - Tools are generated at startup from your own instance's OpenAPI schema, so
   they match the Mealie version you run. A bundled snapshot is used if the
@@ -135,9 +135,8 @@ MEALIE_ALLOWED_UPLOAD_DIRS="/home/me/Pictures/recipes,/srv/mealie/imports"
 Paths are compared after symlinks are resolved on both sides, so a symlink
 inside an allowed directory cannot point out of it, a symlinked allowed
 directory still works, and `/srv/mealie/imports-scratch` is not treated as
-being inside `/srv/mealie/imports`. If the variable is set but none of its
-directories exist, every upload is refused rather than silently falling back to
-unrestricted.
+being inside `/srv/mealie/imports`. If none of the listed directories
+exist, every upload is refused.
 
 Leaving it unset disables all uploads, so you must set it to use the upload
 tools. If you never upload files, you can also hide those tools with
@@ -179,30 +178,40 @@ OAuth is treated as not configured.
 > the credentials in the request body (`client_secret_post`). If your IdP
 > requires HTTP Basic client auth instead, open an issue.
 
-### The safe baseline (≈211 of 259 endpoints)
+### The safe baseline
 
-Mealie has about 259 endpoints. The server exposes about 211 of them, so
-clients get a smaller tool list and risky endpoints can't be reached. Two
+The server leaves out some endpoints, so clients get a smaller tool list and
+risky endpoints can't be reached. With the bundled snapshot that is 211 of 259
+endpoints exposed. Newer Mealie versions have more (236 of 288 on the nightly
+build in December 2026), and the startup log shows the count for yours. Two
 groups are always excluded and can't be re-enabled by configuration:
 
 - **Admin / server-ops** endpoints (backups, maintenance, multi-tenant
-  user/group/household management, debug, email config, AI providers). These are
-  powerful, rarely what a recipe assistant needs, and a security footgun, so the
-  server never exposes them. Manage your instance through Mealie's own UI/API.
+  user/group/household management, debug, email config, AI providers). They are
+  risky to hand to a model and a recipe assistant rarely needs them. Manage your
+  instance through Mealie's own UI/API.
 - Endpoints with little value to an LLM: password-reset and registration flows,
   the docker healthcheck route, the SSE *stream* duplicates of plain-JSON
-  recipe-import endpoints, and zip/file download routes that return opaque bytes.
+  recipe-creation endpoints, and zip/file download routes that return opaque
+  bytes.
   (The `Users: Authentication` category is kept, since the server can
   authenticate via OAuth.)
 
 You can narrow this baseline, but not widen it, with `MEALIE_TOOLS` and
-`MEALIE_EXCLUDE_TOOLS`, using category slugs or exact tool names. An entry also matches every category it prefixes at a `_` boundary, so
-`recipe` covers all the `recipe_*` categories (`recipe_crud`, `recipe_comments`,
-`recipe_timeline`, …) and `explore` all the `explore_*` ones. Examples:
+`MEALIE_EXCLUDE_TOOLS`, using category slugs or exact tool names. An entry
+also matches every category it prefixes at a `_` boundary, so `recipe` covers
+all the `recipe_*` categories (`recipe_crud`, `recipe_comments`,
+`recipe_timeline`, …) and `explore` all the `explore_*` ones.
+
+Category and tool names come from your Mealie version and can change between
+versions. Newer versions use `households_meal_plans` and
+`households_meal_plan_rules` where the bundled snapshot has
+`households_mealplans` and `households_mealplan_rules`. A name that doesn't
+exist in your version is ignored, so you can list both. Examples:
 
 ```bash
 # Only recipes, meal plans and shopping lists:
-MEALIE_TOOLS="recipe,households_mealplans,households_shopping_lists"
+MEALIE_TOOLS="recipe,households_mealplans,households_meal_plans,households_shopping_lists"
 
 # Baseline, but also drop group seeders + migrations:
 MEALIE_EXCLUDE_TOOLS="groups_seeders,groups_migrations"
@@ -213,7 +222,8 @@ MEALIE_TOOLS="recipe,explore"
 ```
 
 On startup the server logs any category your settings hide completely, so you
-can tell which setting removed a missing tool. With the first example above:
+can tell which setting removed a missing tool. With the first example above and
+the bundled snapshot:
 
 ```text
 [mealie-mcp] Exposing 64/259 tools across 10 categories.
@@ -228,7 +238,8 @@ Each tool name is derived from the Mealie OpenAPI tag (category) and operation.
 Operations with a unique name use it as-is (e.g. `get_todays_meals`).
 Operations whose name appears more than once in the spec (`get_all`, `get_one`,
 `create_one`, `suggest_recipes`, …) are prefixed with their category. Names are
-capped at `MEALIE_TOOL_NAME_MAX` characters (50 by default). For example:
+capped at `MEALIE_TOOL_NAME_MAX` characters (50 by default). For example, with
+the bundled snapshot:
 
 | Tool | Method & path |
 | --- | --- |
@@ -294,9 +305,11 @@ must stay within the API's 64-character limit. If you hit this error:
 <details>
 <summary>All 57 categories</summary>
 
-Counts are from the bundled snapshot, before any filtering. The `admin_*`
+Names and counts are from the bundled snapshot, before any filtering, and may
+differ on your Mealie version. The `admin_*`
 categories, `users_passwords`, `users_registration` and `utils` are never
-exposed, and a few single endpoints in other categories are also dropped (see [the safe baseline](#the-safe-baseline-211-of-259-endpoints)).
+exposed, and a few single endpoints in other categories are also dropped (see
+[the safe baseline](#the-safe-baseline)).
 
 | Category | Tools |
 | --- | --- |
@@ -400,6 +413,7 @@ npm run refresh-spec -- https://demo.mealie.io
 | `src/openapi-types.ts` | Types for the subset of OpenAPI that Mealie emits. |
 | `src/http-client.ts` | Execute requests (JSON / urlencoded / multipart / binary). |
 | `src/server.ts` | MCP server wiring (`tools/list`, `tools/call`). |
+| `src/utils/body.ts` | Read a response body up to a size limit. |
 | `src/utils/url.ts` | Strip credentials and query strings from URLs before logging. |
 | `scripts/refresh-spec.mjs` | Refresh `openapi.snapshot.json` (`npm run refresh-spec`). |
 | `test/` | `node:test` suites, run with `npm test`. |

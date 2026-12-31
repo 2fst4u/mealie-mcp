@@ -8,6 +8,7 @@ import {
   filterTools,
   hiddenCategories,
   HARD_EXCLUDE,
+  NEWER_EXCLUDE,
   resolveSchema,
   dedupeTokens,
   slug,
@@ -216,11 +217,39 @@ test("trimming constants reference real endpoints", async () => {
   const tools = generateTools(doc);
   // Guard against typos / upstream renames silently no-op'ing an exclusion.
   for (const name of HARD_EXCLUDE) {
+    if (NEWER_EXCLUDE.includes(name)) continue; // not in the snapshot; checked below
     assert.ok(
       tools.some((t) => t.name === name || t.category === name || t.category.startsWith(`${name}_`)),
       `trimming entry "${name}" matched no tool or category`,
     );
   }
+});
+
+test("exclusions newer than the snapshot are applied, and still newer than it", async () => {
+  const doc = await loadSnapshot();
+  const names = generateTools(doc).map((t) => t.name);
+  for (const name of NEWER_EXCLUDE) {
+    assert.ok(!names.includes(name), `"${name}" is in the snapshot now; move it to DEFAULT_EXCLUDE`);
+  }
+
+  const operation = (operationId: string) => ({
+    post: { tags: ["Recipe: CRUD"], operationId, responses: {} },
+  });
+  const newer = {
+    ...doc,
+    paths: {
+      "/api/recipes/create/ai": operation("create_recipe_with_ai_api_recipes_create_ai_post"),
+      "/api/recipes/create/ai/stream": operation(
+        "create_recipe_with_ai_stream_api_recipes_create_ai_stream_post",
+      ),
+    },
+  } as OpenApiDocument;
+  const tools = generateTools(newer);
+  assert.equal(tools.length, 2);
+  assert.deepEqual(
+    filterTools(tools, makeConfig()).map((t) => t.name),
+    ["create_recipe_with_ai"],
+  );
 });
 
 test("resolveSchema behaves correctly", () => {
