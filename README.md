@@ -427,6 +427,12 @@ is built, tested and published to npm (via Trusted Publishing, no npm token),
 and a tag and GitHub Release are created. Pushes that only touch Markdown,
 `docs/`, `LICENSE`, `.gitignore` or `.github/` don't cut a release.
 
+Each release is then listed in the official
+[MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.2fst4u/mealie-mcp`, from `server.json`, so MCP clients can find it.
+The release stamps its version into `server.json`; the registry accepts it
+because `mcpName` in `package.json` matches that name.
+
 ---
 
 ## License

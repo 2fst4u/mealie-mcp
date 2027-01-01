@@ -2,6 +2,7 @@
   "name": "mealie-mcp",
   "version": "0.3.37",
   "description": "Model Context Protocol (MCP) server for Mealie that exposes the Mealie REST API as MCP tools.",
+  "mcpName": "io.github.2fst4u/mealie-mcp",
   "type": "module",
   "license": "MIT",
   "author": "2fst4u <2fst4u@users.noreply.github.com>",

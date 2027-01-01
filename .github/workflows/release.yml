@@ -39,6 +39,9 @@ jobs:
     permissions:
       contents: write
       id-token: write
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -210,3 +213,66 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.bump.outputs.tag }}
         run: gh release create "$TAG" --title "$TAG" --generate-notes
+
+  # Lists the release in the official MCP Registry (registry.modelcontextprotocol.io)
+  # as io.github.2fst4u/mealie-mcp, so MCP clients can find it. A job of its own,
+  # after the release: by then the npm package, tag and GitHub release all exist,
+  # so a registry problem can never leave a published version untagged. If it
+  # fails, "Re-run failed jobs" repeats only this listing.
+  #
+  # The registry checks ownership two ways: GitHub OIDC proves this workflow runs
+  # in 2fst4u's repository, and the published npm package's `mcpName` must match
+  # server.json's `name`.
+  mcp-registry:
+    name: Publish to the MCP Registry
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC login to the registry
+    env:
+      # Pinned; upgrade deliberately. The download is checked against its
+      # Sigstore signature before use.
+      MCP_PUBLISHER_VERSION: v1.8.65
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          persist-credentials: false
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar -xzf "$archive" -C "$RUNNER_TEMP" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      # server.json is committed with the last version main knew about; stamp
+      # this release's version into both fields before publishing.
+      - name: Set the version in server.json
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.json.tmp
+          mv server.json.tmp server.json
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+
+      - name: Wait for the version on npm
+        run: '"$RUNNER_TEMP/mcp-publisher" wait-for-npm --timeout=10m server.json'
+
+      - name: Log in to the MCP Registry
+        run: '"$RUNNER_TEMP/mcp-publisher" login github-oidc'
+
+      - name: Publish to the MCP Registry
+        run: '"$RUNNER_TEMP/mcp-publisher" publish --skip-existing server.json'

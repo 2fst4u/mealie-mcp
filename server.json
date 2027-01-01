@@ -1,0 +1,74 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.2fst4u/mealie-mcp",
+  "title": "Mealie",
+  "description": "Exposes the Mealie recipe manager's REST API (recipes, meal plans, shopping lists) as MCP tools.",
+  "repository": {
+    "url": "https://github.com/2fst4u/mealie-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/2fst4u/mealie-mcp#readme",
+  "version": "0.3.37",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "mealie-mcp",
+      "version": "0.3.37",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MEALIE_BASE_URL",
+          "description": "Base URL of your Mealie instance, e.g. https://mealie.example.com",
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "MEALIE_API_TOKEN",
+          "description": "Long-lived Mealie API token. Most endpoints need it. Ignored when OAuth is configured.",
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "MEALIE_READ_ONLY",
+          "description": "When true, only expose GET endpoints.",
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "MEALIE_TOOLS",
+          "description": "Comma-separated allow-list of tool names or category slugs to expose.",
+          "format": "string"
+        },
+        {
+          "name": "MEALIE_EXCLUDE_TOOLS",
+          "description": "Comma-separated deny-list of tool names or category slugs to hide.",
+          "format": "string"
+        },
+        {
+          "name": "MEALIE_ALLOWED_UPLOAD_DIRS",
+          "description": "Comma-separated directories file uploads may read from. Unset disables uploads.",
+          "format": "string"
+        },
+        {
+          "name": "MEALIE_OAUTH_TOKEN_URL",
+          "description": "IdP token endpoint; with client id and secret, enables OAuth2 client credentials instead of the API token.",
+          "format": "string"
+        },
+        {
+          "name": "MEALIE_OAUTH_CLIENT_ID",
+          "description": "OAuth client id (required for the OAuth flow).",
+          "format": "string"
+        },
+        {
+          "name": "MEALIE_OAUTH_CLIENT_SECRET",
+          "description": "OAuth client secret (required for the OAuth flow).",
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
