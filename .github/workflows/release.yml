@@ -19,12 +19,9 @@ on:
       - ".github/**"
       - ".gitignore"
 
-# Trusted Publishing (OIDC) needs `id-token: write`; bumping the version and
-# pushing the commit + tag and creating the release need `contents: write`.
-# No npm secret/token is required.
+# Read-only by default; the release job below is granted what it needs.
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 # Releases bump the version and push a tag, so two at once would race. Queue
 # them instead of running concurrently.
@@ -36,6 +33,12 @@ jobs:
   release:
     name: Build, release & publish
     runs-on: ubuntu-latest
+    # Trusted Publishing (OIDC) needs `id-token: write`; bumping the version and
+    # pushing the commit + tag and creating the release need `contents: write`.
+    # No npm secret/token is required.
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
